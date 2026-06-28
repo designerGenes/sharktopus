@@ -647,6 +647,7 @@ dependencies = [
  "fnmatch-regex",
  "notify",
  "plist",
+ "regex",
  "serde",
  "serde_json",
  "serde_yaml",

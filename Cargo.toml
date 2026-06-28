@@ -10,6 +10,7 @@ dirs = "6.0"
 fnmatch-regex = "0.2"
 notify = "8.2"
 plist = "1.7"
+regex = "1"
 serde = { version = "1.0", features = ["derive"] }
 serde_json = "1.0"
 serde_yaml = "0.9"
