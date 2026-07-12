@@ -1,3 +1,5 @@
+mod logo;
+
 use anyhow::{Context, Result, anyhow, bail};
 use clap::{Args, Parser, Subcommand};
 use notify::{Event, EventKind, RecursiveMode, Watcher};
@@ -25,23 +27,35 @@ const PRODUCED_TTL: Duration = Duration::from_secs(10);
 // ===========================================================================
 
 #[derive(Parser, Debug)]
-#[command(name = "sharktopus")]
-#[command(about = "Automatic file organization service")]
+#[command(name = "sharktopus", about = "Automatic file organization service", before_help = logo::LOGO)]
 struct Cli {
+    /// Suppress all output (including logo)
+    #[arg(long, short = 'S', global = true)]
+    silent: bool,
+
     #[command(subcommand)]
     command: CommandKind,
 }
 
 #[derive(Subcommand, Debug)]
 enum CommandKind {
+    #[command(before_help = logo::LOGO)]
     AddRule(AddRuleArgs),
+    #[command(before_help = logo::LOGO)]
     RemoveRule(RemoveRuleArgs),
+    #[command(before_help = logo::LOGO)]
     ToggleRule(ToggleRuleArgs),
+    #[command(before_help = logo::LOGO)]
     ListRules(ListRulesArgs),
+    #[command(before_help = logo::LOGO)]
     Toggle(ToggleArgs),
+    #[command(before_help = logo::LOGO)]
     Rules,
+    #[command(before_help = logo::LOGO)]
     Status,
+    #[command(before_help = logo::LOGO)]
     Run,
+    #[command(before_help = logo::LOGO)]
     Migrate,
 }
 
@@ -232,7 +246,23 @@ impl Default for Config {
 // ===========================================================================
 
 fn main() -> Result<()> {
+    let args: Vec<String> = std::env::args().collect();
+    let silent = args.iter().any(|a| a == "--silent" || a == "-S");
+
+    // Handle -v / --version before clap: print logo + version (or bare version if silent)
+    if args.len() == 2 && (args[1] == "-v" || args[1] == "--version") {
+        if !silent {
+            logo::print_logo_with_version();
+        } else {
+            println!("sharktopus {}", env!("CARGO_PKG_VERSION"));
+        }
+        std::process::exit(0);
+    }
+
     let cli = Cli::parse();
+    if !cli.silent {
+        logo::print_logo();
+    }
     run(cli)
 }
 
