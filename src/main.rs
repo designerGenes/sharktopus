@@ -679,8 +679,9 @@ fn config_poller(state: Arc<Mutex<RuntimeState>>) {
 fn effective_watch_dirs(config: &Config) -> Vec<PathBuf> {
     let mut dirs: Vec<PathBuf> = Vec::new();
     let push = |p: PathBuf, dirs: &mut Vec<PathBuf>| {
-        if !dirs.contains(&p) {
-            dirs.push(p);
+        let resolved = fs::canonicalize(&p).unwrap_or(p);
+        if !dirs.iter().any(|d| is_same_or_child_dir(d, &resolved) && is_same_or_child_dir(&resolved, d)) {
+            dirs.push(resolved);
         }
     };
 
@@ -821,7 +822,7 @@ fn rule_matches(rule: &Rule, path: &Path) -> bool {
         };
         let ok = m.in_dir.iter().any(|d| {
             let base = expand_path(d);
-            parent == base || parent.starts_with(&base)
+            is_same_or_child_dir(parent, &base)
         });
         if !ok {
             return false;
@@ -1439,6 +1440,20 @@ fn is_candidate_file(path: &Path) -> bool {
 
 fn expand_path(path: &str) -> PathBuf {
     PathBuf::from(shellexpand::tilde(path).to_string())
+}
+
+fn is_same_or_child_dir(path: &Path, base: &Path) -> bool {
+    if path == base || path.starts_with(base) {
+        return true;
+    }
+    let path_canon = fs::canonicalize(path).unwrap_or_else(|_| path.to_path_buf());
+    let base_canon = fs::canonicalize(base).unwrap_or_else(|_| base.to_path_buf());
+    if path_canon == base_canon || path_canon.starts_with(&base_canon) {
+        return true;
+    }
+    let p_str = path_canon.to_string_lossy().to_lowercase();
+    let b_str = base_canon.to_string_lossy().to_lowercase();
+    p_str == b_str || p_str.starts_with(&format!("{b_str}/")) || p_str.starts_with(&format!("{b_str}\\"))
 }
 
 fn download_source(path: &Path) -> Option<String> {
